@@ -1,0 +1,1753 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Oracle HCM Cloud \u2014 RH DEV1",
+    "description": "MCP connector for Oracle Fusion Cloud HCM REST API (RH DEV1, release 26A+). Provides access to Core HR (workers, assignments, org chart) and Oracle Recruiting Cloud (job requisitions, applications, candidates, offers). Base URL: https://hcqq-dev1.fa.us2.oraclecloud.com/hcmRestApi/resources/11.13.18.05. IMPORTANT OAuth note: Oracle IDCS does not accept the scope field in the token request body. The scope must be appended as a query parameter directly in the Authorization URL: ?scope=urn:opc:resource:fa:instanceid=636562183urn:opc:resource:consumer::all",
+    "version": "11.0-mcp"
+  },
+  "servers": [
+    {
+      "url": "https://hcqq-dev1.fa.us2.oraclecloud.com/hcmRestApi/resources/11.13.18.05",
+      "description": "RH Oracle HCM DEV1 pod (26A+). Replace host with hcqq.fa.us2.oraclecloud.com for PROD."
+    }
+  ],
+  "security": [
+    {
+      "oracleOAuth": []
+    }
+  ],
+  "paths": {
+    "/workers": {
+      "get": {
+        "operationId": "listWorkers",
+        "summary": "List workers",
+        "description": "Retrieves a paginated list of workers. Use the q parameter to filter results. IMPORTANT query patterns: \n- By person number: q=PersonNumber=99921\n- By last name: q=LastName=Jackson\n- By name: q=LastName=Richardson AND FirstName=Jeremy\nFor department or manager based queries, use the assignments endpoint after getting the worker list. To find all workers: call without q parameter and paginate using limit and offset. The response includes PersonId (integer), PersonNumber (business key like 99921), and DisplayName. The encoded workersUniqID needed for child calls is extracted from the href in each item's links array.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          },
+          {
+            "$ref": "#/components/parameters/expand"
+          },
+          {
+            "$ref": "#/components/parameters/onlyData"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of workers with pagination metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWorker",
+        "summary": "Create a worker",
+        "description": "Creates a new worker record. Supply the scalar worker attributes in the request body. Note that complex nested collections such as names, assignments, and legislative information are not represented here due to schema constraints and may require additional configuration in Oracle HCM.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The worker was created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worker"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}": {
+      "get": {
+        "operationId": "getWorker",
+        "summary": "Get a worker by ID",
+        "description": "Retrieves a single worker identified by its unique identifier. The workersUniqID is typically the PersonId value or a composite key returned by the listWorkers operation.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/expand"
+          },
+          {
+            "$ref": "#/components/parameters/onlyData"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested worker record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worker"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateWorker",
+        "summary": "Update a worker",
+        "description": "Partially updates an existing worker identified by its unique identifier. Only the scalar attributes supplied in the request body are modified. Use this operation to correct or update top-level worker details.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The worker was updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Worker"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWorker",
+        "summary": "Delete a worker",
+        "description": "Deletes the worker identified by its unique identifier. This is a destructive operation and should be used with caution as it removes the worker record from Oracle HCM.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The worker was deleted successfully."
+          }
+        }
+      }
+    },
+    "/publicWorkers": {
+      "get": {
+        "operationId": "listPublicWorkers",
+        "summary": "List public workers",
+        "description": "Retrieves a paginated list of public worker records. Filter using q parameter by: PersonNumber, LastName, FirstName, DisplayName, Username. NOTE: Department-based filtering is NOT supported at this level. To find everyone in a department, use the manager's directReports or allReports endpoint instead: 1) find the manager using listPublicWorkers, 2) get their AssignmentId via listPublicWorkerAssignments, 3) call listDirectReports or listAllReports. This is the correct approach for: who is in my department, who is on my team, list all people in department X.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Filter expression. Valid fields: PersonNumber (e.g. q=PersonNumber=99921), LastName (e.g. q=LastName=Jackson), FirstName, DisplayName, Username. Do NOT filter by ManagerName or DepartmentName at this level - those are on the child assignments.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of public worker records with pagination metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publicWorkers/{publicWorkersUniqID}": {
+      "get": {
+        "operationId": "getPublicWorker",
+        "summary": "Get a public worker by ID",
+        "description": "Retrieves a single public worker by PersonId. IMPORTANT: publicWorkersUniqID is the numeric PersonId (e.g. 100000000712819), NOT an encoded string. Use listPublicWorkers first to find the PersonId, then call this endpoint.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/publicWorkersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested public worker record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWorker"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "operationId": "listJobs",
+        "summary": "List jobs",
+        "description": "Retrieves a paginated list of job definitions. Jobs represent generic roles such as Software Engineer or Sales Manager that are independent of any specific department. Use the q parameter to filter by attributes such as JobCode or Name.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of job definitions with pagination metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/grades": {
+      "get": {
+        "operationId": "listGrades",
+        "summary": "List grades",
+        "description": "Retrieves a paginated list of grades. Grades define levels within a job structure that are used for compensation and progression. Use the q parameter to filter results.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of grades with pagination metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/departments": {
+      "get": {
+        "operationId": "listDepartments",
+        "summary": "List departments",
+        "description": "Retrieves a paginated list of departments. Departments are organizational units to which workers and assignments belong. Use the q parameter to filter by attributes such as Name or DepartmentId.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of departments with pagination metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}/child/workRelationships": {
+      "get": {
+        "operationId": "listWorkRelationships",
+        "summary": "List work relationships for a worker - returns PeriodOfServiceId needed for assignments",
+        "description": "Retrieves work relationships for a worker identified by workersUniqID (the encoded key from listWorkers href, NOT the PersonId number). Each work relationship has a PeriodOfServiceId. To get assignment details, first call listWorkers to get the worker href/encodedKey, then call this endpoint to get PeriodOfServiceId, then call listWorkRelationshipAssignments using both keys. The active work relationship has PrimaryFlag=true and no TerminationDate. WorkerType E means Employee.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of work relationship records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRelationshipCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}/child/workRelationships/{periodOfServiceId}/child/assignments": {
+      "get": {
+        "operationId": "listWorkRelationshipAssignments",
+        "summary": "Get assignment details - job title, department, location, employment type for a worker",
+        "description": "Retrieves assignment details for a worker including job code, department name, location, assignment status, full/part time, and business unit. Requires workersUniqID (encoded key from listWorkers href) and periodOfServiceId (from listWorkRelationships). Always use the active work relationship where PrimaryFlag=true and TerminationDate is null. Manager details are in the child/managers sub-resource of each assignment. Key fields returned: AssignmentName (job title), JobCode, DepartmentName, LocationCode, AssignmentStatusType (ACTIVE/INACTIVE), FullPartTime, BusinessUnitName, UserPersonType.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "name": "periodOfServiceId",
+            "in": "path",
+            "required": true,
+            "description": "The PeriodOfServiceId from the active work relationship (PrimaryFlag=true, no TerminationDate). Example: 300000200976437",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assignment records with job, department, location and employment details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}/child/workRelationships/{periodOfServiceId}/child/assignments/{assignmentUniqID}/child/managers": {
+      "get": {
+        "operationId": "listAssignmentManagers",
+        "summary": "Get the manager of a worker - who is their direct line manager",
+        "description": "Retrieves the manager(s) for a specific assignment. Call this when the user asks: who is my manager, who is the manager of person X, who does person X report to. Requires three IDs: workersUniqID (encoded key from listWorkers href), periodOfServiceId (PeriodOfServiceId from active workRelationship where PrimaryFlag=true and TerminationDate is null), and assignmentUniqID (encoded key from the assignment href in listWorkRelationshipAssignments). Returns ManagerType, ManagerPersonNumber, and ManagerDisplayName identifying the direct manager.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "name": "periodOfServiceId",
+            "in": "path",
+            "required": true,
+            "description": "PeriodOfServiceId from the active work relationship. Example: 300000200976437",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignmentUniqID",
+            "in": "path",
+            "required": true,
+            "description": "The encoded unique key of the assignment from the assignment href in listWorkRelationshipAssignments. Similar long encoded string like the workersUniqID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Manager records for the assignment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}/child/names": {
+      "get": {
+        "operationId": "listWorkerNames",
+        "summary": "Get full name of a worker - first name, last name, display name",
+        "description": "Retrieves the name details for a worker including first name, last name, middle name, display name, and name suffix. Call this when the user asks: what is my full name, what is my first name, what is my last name, what is the full name of person X, what is person number 99921's name. Requires workersUniqID which is the encoded key from the listWorkers href link. Returns LegalFirstName, LegalLastName, LegalMiddleName, DisplayName, NameSuffix, and Title.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Name records for the worker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}/child/emails": {
+      "get": {
+        "operationId": "listWorkerEmails",
+        "summary": "Get work email address of a worker",
+        "description": "Retrieves email addresses for a worker. Call this when the user asks: what is my email, what is my work email, what is the email of person X. Requires workersUniqID (encoded key from listWorkers href). Returns EmailAddress, EmailType (W=Work), and PrimaryFlag.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email address records for the worker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workers/{workersUniqID}/child/phones": {
+      "get": {
+        "operationId": "listWorkerPhones",
+        "summary": "Get phone number of a worker",
+        "description": "Retrieves phone numbers for a worker. Call this when the user asks: what is my phone number, what is the phone number of person X. Requires workersUniqID (encoded key from listWorkers href). Returns PhoneNumber, PhoneType (W=Work), and PrimaryFlag.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/workersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phone records for the worker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publicWorkers/{publicWorkersUniqID}/child/assignments": {
+      "get": {
+        "operationId": "listPublicWorkerAssignments",
+        "summary": "Get job title, department, manager name, location for a worker via public directory",
+        "description": "Retrieves assignment details for a public worker including job name, department, manager name, location, length of service, and full address. IMPORTANT: publicWorkersUniqID is the numeric PersonId directly (e.g. 100000000712819). This is the BEST endpoint for getting manager name - ManagerName is returned directly inline. Call this when user asks: what is my job title, who is my manager, what department am I in, where do I work, how long have I worked here. Also exposes directReports child resource for listing who reports to this worker.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/publicWorkersUniqID"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assignment records for the public worker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWorkerAssignmentCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publicWorkers/{publicWorkersUniqID}/child/assignments/{assignmentId}/child/directReports": {
+      "get": {
+        "operationId": "listDirectReports",
+        "summary": "List all direct reports of a worker - who reports to this manager",
+        "description": "Retrieves all workers who directly report to this person. Call this when user asks: who are the direct reports of person X, who reports to manager Y, list my team, who are my direct reports, who reports to person number 63880, list all people under this manager. Steps: 1) call listPublicWorkers to find PersonId by name or PersonNumber, 2) call listPublicWorkerAssignments to get AssignmentId, 3) call this endpoint with PersonId and AssignmentId. Returns each direct report's DisplayName, PersonNumber, JobName, DepartmentName.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/publicWorkersUniqID"
+          },
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "required": true,
+            "description": "The numeric AssignmentId from listPublicWorkerAssignments e.g. 300000006975502.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of direct reports for this worker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectReportCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publicWorkers/{publicWorkersUniqID}/child/assignments/{assignmentId}/child/allReports": {
+      "get": {
+        "operationId": "listAllReports",
+        "summary": "List all workers in a manager's org - everyone under them at all levels",
+        "description": "Retrieves all workers who report to this person at any level (direct and indirect reports). Call this when user asks: who is in my org, who is under manager X, list everyone in this manager's organization, how many people report to X. Steps: 1) listPublicWorkers to find PersonId, 2) listPublicWorkerAssignments to get AssignmentId, 3) call this endpoint. Returns DisplayName, PersonNumber, JobName, DepartmentName for all reports.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/publicWorkersUniqID"
+          },
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "required": true,
+            "description": "Numeric AssignmentId from listPublicWorkerAssignments.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All reports at any level under this worker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectReportCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publicWorkers/{publicWorkersUniqID}/child/assignments/{assignmentId}/child/allReportsDepartments": {
+      "get": {
+        "operationId": "listAllReportsDepartments",
+        "summary": "List all departments under a manager's organization",
+        "description": "Retrieves all departments represented in a manager's organization. Call this when user asks: what departments are in my org, what departments report to manager X, list all departments under this manager. Steps: 1) listPublicWorkers to find PersonId, 2) listPublicWorkerAssignments to get AssignmentId, 3) call this endpoint.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/publicWorkersUniqID"
+          },
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "required": true,
+            "description": "Numeric AssignmentId from listPublicWorkerAssignments.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Departments in this manager's organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publicWorkers/{publicWorkersUniqID}/child/assignments/{assignmentId}/child/allReportsLocations": {
+      "get": {
+        "operationId": "listAllReportsLocations",
+        "summary": "List all locations where a manager's team members work",
+        "description": "Retrieves all work locations represented in a manager's organization. Call this when user asks: where does my team work, what locations are in my org, which offices does manager X's team work from.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/publicWorkersUniqID"
+          },
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "required": true,
+            "description": "Numeric AssignmentId from listPublicWorkerAssignments.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Locations in this manager's organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationCollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruitingJobRequisitions": {
+      "get": {
+        "operationId": "listJobRequisitions",
+        "summary": "List job requisitions",
+        "description": "Retrieves job requisitions from Oracle Recruiting Cloud. Filter by phase using q parameter: PhaseCode=\"DRAFT\", PhaseCode=\"OPEN\", PhaseCode=\"FILLED\". Returns RequisitionId, RequisitionNumber, Title, PhaseCode, DepartmentName, HiringManagerName, PostingDate. Use this for: how many open reqs, list draft requisitions, show filled positions.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of job requisitions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruitingJobApplications": {
+      "get": {
+        "operationId": "listJobApplications",
+        "summary": "List job applications",
+        "description": "Retrieves job applications from Oracle Recruiting Cloud. Filter by status using q: ApplicationStatusCode=\"PENDING_APPROVAL\", ApplicationStatusCode=\"WITHDRAWN\". Returns ApplicationId, CandidateName, RequisitionTitle, ApplicationStatusCode, ApplicationDate. Use this for: pending approvals, latest applications, application count.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of job applications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruitingCandidates": {
+      "get": {
+        "operationId": "listCandidates",
+        "summary": "List recruiting candidates",
+        "description": "Retrieves candidate records from Oracle Recruiting Cloud. Returns CandidateId, DisplayName, Email, PhoneNumber, CandidateStatusCode. Use this for: total candidate count, candidate list, find a specific candidate.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of candidates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruitingJobOffers": {
+      "get": {
+        "operationId": "listJobOffers",
+        "summary": "List job offers",
+        "description": "Retrieves job offer records from Oracle Recruiting Cloud. Filter by status using q: OfferStatusCode=\"DRAFT\", OfferStatusCode=\"APPROVED\", OfferStatusCode=\"OFFER_EXTENDED\". Returns OfferId, CandidateName, RequisitionTitle, OfferStatusCode, OfferDate, Salary. Use this for: open offers, approved offers, draft offers.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/q"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of job offers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "oracleOAuth": {
+        "type": "oauth2",
+        "description": "OAuth 2.0 client credentials via Oracle IDCS. CRITICAL: Oracle IDCS ignores the scope field in the token body. Scope is hardcoded as a query parameter in the authorizationUrl. Client ID: f066ef99b4b545ff9063062b77534e41. IDCS domain: idcs-2da48ed4367643dabdad7649567b5206.identity.oraclecloud.com. For PROD replace instanceid=636562183 with the PROD instance ID.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://idcs-2da48ed4367643dabdad7649567b5206.identity.oraclecloud.com/oauth2/v1/authorize?scope=urn:opc:resource:fa:instanceid=636562183urn:opc:resource:consumer::all",
+            "tokenUrl": "https://idcs-2da48ed4367643dabdad7649567b5206.identity.oraclecloud.com/oauth2/v1/token",
+            "scopes": {
+              "urn:opc:resource:fa:instanceid=636562183urn:opc:resource:consumer::all": "Full access to Oracle HCM REST resources. Scope is passed as query param in authorizationUrl due to IDCS requirement."
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "workersUniqID": {
+        "name": "workersUniqID",
+        "in": "path",
+        "required": true,
+        "description": "The encoded unique key of the worker. This is NOT the PersonId integer (like 300000199588380) and NOT the PersonNumber (like 99921). It is the long encoded string from the worker href link, e.g. 00020000000EACED00057708000110D93D543A1C... Extract it from the href returned by listWorkers.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "publicWorkersUniqID": {
+        "name": "publicWorkersUniqID",
+        "in": "path",
+        "required": true,
+        "description": "The unique identifier of the public worker record returned by the listPublicWorkers operation.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "The maximum number of records to return in a single response page. Used together with offset for pagination. Defaults to 25 if not specified.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "offset": {
+        "name": "offset",
+        "in": "query",
+        "required": false,
+        "description": "The zero-based index of the first record to return. Used together with limit to page through large result sets.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "q": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "A filter expression that restricts the records returned. Uses Oracle query syntax, for example: PersonNumber=12345 or LastName LIKE 'Smith%'.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "fields": {
+        "name": "fields",
+        "in": "query",
+        "required": false,
+        "description": "A comma-separated list of attribute names to include in the response. Limiting fields reduces payload size, for example: PersonId,PersonNumber,DateOfBirth.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "orderBy": {
+        "name": "orderBy",
+        "in": "query",
+        "required": false,
+        "description": "A comma-separated list of attributes used to sort the results, optionally suffixed with :asc or :desc, for example: LastName:asc,FirstName:asc.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "expand": {
+        "name": "expand",
+        "in": "query",
+        "required": false,
+        "description": "A comma-separated list of child resources to include inline in the response, for example: assignments. Expanding child resources increases payload size.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "onlyData": {
+        "name": "onlyData",
+        "in": "query",
+        "required": false,
+        "description": "When set to true, the response omits navigation links and returns only the data attributes, producing a smaller and simpler payload.",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "personNumber": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "Filter workers by PersonNumber, name, or other attributes. Example: PersonNumber=99921 or LastName=Jackson",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "CollectionResponse": {
+        "type": "object",
+        "description": "A standard Oracle HCM collection response containing pagination metadata. The individual records are returned in the items array, which the consuming application reads directly from the raw response.",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "The number of records returned in this response page."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Indicates whether more records are available beyond the current page."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The maximum number of records that were requested for this page."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "The zero-based index of the first record in this page."
+          },
+          "totalResults": {
+            "type": "integer",
+            "description": "The total number of records that match the query across all pages."
+          }
+        }
+      },
+      "Worker": {
+        "type": "object",
+        "description": "A worker record. IMPORTANT: The workersUniqID needed for child resource calls is NOT the PersonId integer. It is the encoded string key found in the href of the self or canonical link in the response. Example href: .../workers/00020000000EACED... \u2014 the encoded part after /workers/ is the workersUniqID.",
+        "properties": {
+          "PersonId": {
+            "type": "integer",
+            "description": "The surrogate unique identifier of the person."
+          },
+          "PersonNumber": {
+            "type": "string",
+            "description": "Employee number or person number used to uniquely identify the worker in business processes."
+          },
+          "StartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The date the person record becomes effective, in ISO-8601 format (YYYY-MM-DD)."
+          },
+          "DateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "The worker's date of birth in ISO-8601 format (YYYY-MM-DD)."
+          },
+          "DateOfDeath": {
+            "type": "string",
+            "format": "date",
+            "description": "The worker's date of death in ISO-8601 format (YYYY-MM-DD), if applicable."
+          },
+          "CorrespondenceLanguage": {
+            "type": "string",
+            "description": "The preferred language for correspondence with the worker."
+          },
+          "BloodType": {
+            "type": "string",
+            "description": "The worker's blood type, where recorded."
+          },
+          "DisplayName": {
+            "type": "string",
+            "description": "Full formatted display name of the worker."
+          },
+          "FirstName": {
+            "type": "string",
+            "description": "First name of the worker."
+          },
+          "LastName": {
+            "type": "string",
+            "description": "Last name of the worker."
+          },
+          "WorkEmail": {
+            "type": "string",
+            "description": "Work email address of the worker."
+          }
+        }
+      },
+      "WorkerInput": {
+        "type": "object",
+        "description": "The scalar attributes used when creating or updating a worker. Complex nested collections such as names, assignments, and legislative information are not included due to connector schema constraints.",
+        "properties": {
+          "PersonNumber": {
+            "type": "string",
+            "description": "The business key that uniquely identifies the person. Leave empty to let Oracle generate it automatically."
+          },
+          "StartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The date the person record becomes effective, in ISO-8601 format (YYYY-MM-DD)."
+          },
+          "DateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "The worker's date of birth in ISO-8601 format (YYYY-MM-DD)."
+          },
+          "CorrespondenceLanguage": {
+            "type": "string",
+            "description": "The preferred language for correspondence with the worker."
+          },
+          "BloodType": {
+            "type": "string",
+            "description": "The worker's blood type, where recorded."
+          }
+        }
+      },
+      "PublicWorker": {
+        "type": "object",
+        "description": "Directory-style public worker record.",
+        "properties": {
+          "PersonId": {
+            "type": "integer",
+            "description": "Unique identifier. Used directly as publicWorkersUniqID (NOT encoded, just the number like 100000000712819)."
+          },
+          "PersonNumber": {
+            "type": "string",
+            "description": "Business key e.g. 42506."
+          },
+          "FirstName": {
+            "type": "string"
+          },
+          "LastName": {
+            "type": "string"
+          },
+          "MiddleNames": {
+            "type": "string"
+          },
+          "DisplayName": {
+            "type": "string",
+            "description": "Full formatted display name e.g. EDDIE Glassman."
+          },
+          "ListName": {
+            "type": "string",
+            "description": "Name in list format e.g. Glassman, EDDIE."
+          },
+          "WorkEmail": {
+            "type": "string"
+          },
+          "Username": {
+            "type": "string",
+            "description": "Oracle username."
+          },
+          "Title": {
+            "type": "string"
+          },
+          "KnownAs": {
+            "type": "string"
+          }
+        }
+      },
+      "Assignment": {
+        "type": "object",
+        "description": "A work assignment record with job, department, location and employment details.",
+        "properties": {
+          "AssignmentId": {
+            "type": "integer",
+            "description": "Unique identifier of the assignment."
+          },
+          "AssignmentNumber": {
+            "type": "string",
+            "description": "Business key for the assignment e.g. E99921."
+          },
+          "AssignmentName": {
+            "type": "string",
+            "description": "Job title or name of the assignment e.g. Server, Manager."
+          },
+          "AssignmentType": {
+            "type": "string",
+            "description": "E=Employee, C=Contingent Worker."
+          },
+          "AssignmentStatusType": {
+            "type": "string",
+            "description": "Current status: ACTIVE or INACTIVE."
+          },
+          "AssignmentStatusTypeCode": {
+            "type": "string",
+            "description": "Status code e.g. ACTIVE_PROCESS."
+          },
+          "UserPersonType": {
+            "type": "string",
+            "description": "Person type label e.g. Associate, Manager."
+          },
+          "PrimaryFlag": {
+            "type": "boolean",
+            "description": "True if this is the primary assignment."
+          },
+          "PrimaryAssignmentFlag": {
+            "type": "boolean",
+            "description": "True if primary assignment."
+          },
+          "BusinessUnitId": {
+            "type": "integer",
+            "description": "Identifier of the business unit."
+          },
+          "BusinessUnitName": {
+            "type": "string",
+            "description": "Name of the business unit e.g. Restoration Hardware Inc."
+          },
+          "JobId": {
+            "type": "integer",
+            "description": "Identifier of the job."
+          },
+          "JobCode": {
+            "type": "string",
+            "description": "Job code e.g. FBSERV for Food and Beverage Server."
+          },
+          "DepartmentId": {
+            "type": "integer",
+            "description": "Identifier of the department."
+          },
+          "DepartmentName": {
+            "type": "string",
+            "description": "Full name of the department e.g. 00185_0176_Restaurant_Oak Brook_RESTORE."
+          },
+          "LocationId": {
+            "type": "integer",
+            "description": "Identifier of the work location."
+          },
+          "LocationCode": {
+            "type": "string",
+            "description": "Code of the work location e.g. HOO."
+          },
+          "FullPartTime": {
+            "type": "string",
+            "description": "FULL_TIME or PART_TIME employment type."
+          },
+          "AssignmentCategory": {
+            "type": "string",
+            "description": "Assignment category code."
+          },
+          "NormalHours": {
+            "type": "number",
+            "description": "Normal working hours per frequency period."
+          },
+          "Frequency": {
+            "type": "string",
+            "description": "Frequency of normal hours e.g. W=Weekly."
+          },
+          "EffectiveStartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Start date of this assignment version."
+          },
+          "EffectiveEndDate": {
+            "type": "string",
+            "format": "date",
+            "description": "End date of this assignment version."
+          },
+          "SystemPersonType": {
+            "type": "string",
+            "description": "EMP for employee."
+          },
+          "ActionCode": {
+            "type": "string",
+            "description": "Last action taken on the assignment."
+          }
+        }
+      },
+      "AssignmentCollectionResponse": {
+        "type": "object",
+        "description": "Collection of assignment records for a worker.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of assignment records.",
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of assignments returned."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether more records exist."
+          },
+          "totalResults": {
+            "type": "integer",
+            "description": "Total number of assignments matching the query."
+          }
+        }
+      },
+      "WorkRelationship": {
+        "type": "object",
+        "description": "A work relationship record linking a worker to a legal employer.",
+        "properties": {
+          "PeriodOfServiceId": {
+            "type": "integer",
+            "description": "Unique identifier used to access child assignments. Use this as periodOfServiceId in the assignments endpoint."
+          },
+          "LegalEmployerName": {
+            "type": "string",
+            "description": "Name of the legal employer e.g. Restoration Hardware Inc."
+          },
+          "WorkerType": {
+            "type": "string",
+            "description": "E=Employee, P=Pending Worker, C=Contingent Worker."
+          },
+          "PrimaryFlag": {
+            "type": "boolean",
+            "description": "True if this is the primary active work relationship."
+          },
+          "StartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Start date of the work relationship."
+          },
+          "TerminationDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Termination date if worker has left. Null means still active."
+          },
+          "LegislationCode": {
+            "type": "string",
+            "description": "Country legislation code e.g. US."
+          },
+          "LegalEntityId": {
+            "type": "integer",
+            "description": "Identifier of the legal entity."
+          }
+        }
+      },
+      "WorkRelationshipCollectionResponse": {
+        "type": "object",
+        "description": "Collection of work relationship records.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of work relationships. Use PrimaryFlag=true and null TerminationDate to find the active one.",
+            "items": {
+              "$ref": "#/components/schemas/WorkRelationship"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "totalResults": {
+            "type": "integer"
+          }
+        }
+      },
+      "Manager": {
+        "type": "object",
+        "description": "A manager record identifying who a worker reports to.",
+        "properties": {
+          "ManagerAssignmentId": {
+            "type": "integer",
+            "description": "Assignment ID of the manager."
+          },
+          "ManagerType": {
+            "type": "string",
+            "description": "Type of manager relationship e.g. LINE_MANAGER for direct manager."
+          },
+          "ManagerPersonNumber": {
+            "type": "string",
+            "description": "Person number of the manager."
+          },
+          "ManagerDisplayName": {
+            "type": "string",
+            "description": "Full display name of the manager."
+          },
+          "PrimaryFlag": {
+            "type": "boolean",
+            "description": "True if this is the primary manager."
+          },
+          "EffectiveStartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date this manager relationship became effective."
+          },
+          "EffectiveEndDate": {
+            "type": "string",
+            "format": "date",
+            "description": "End date of this manager relationship."
+          }
+        }
+      },
+      "ManagerCollectionResponse": {
+        "type": "object",
+        "description": "Collection of manager records for an assignment.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of managers. The LINE_MANAGER type is the direct reporting manager.",
+            "items": {
+              "$ref": "#/components/schemas/Manager"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkerName": {
+        "type": "object",
+        "description": "Name record for a worker containing first, last, and display name.",
+        "properties": {
+          "PersonId": {
+            "type": "integer",
+            "description": "PersonId of the worker."
+          },
+          "NameId": {
+            "type": "integer",
+            "description": "Unique identifier of this name record."
+          },
+          "LegalFirstName": {
+            "type": "string",
+            "description": "Legal first name of the worker."
+          },
+          "LegalLastName": {
+            "type": "string",
+            "description": "Legal last name of the worker."
+          },
+          "LegalMiddleName": {
+            "type": "string",
+            "description": "Legal middle name of the worker."
+          },
+          "DisplayName": {
+            "type": "string",
+            "description": "Full formatted display name e.g. Benjara Kirby."
+          },
+          "ListName": {
+            "type": "string",
+            "description": "Name in list format e.g. Kirby, Benjara."
+          },
+          "Title": {
+            "type": "string",
+            "description": "Name title or salutation e.g. Mr, Ms, Dr."
+          },
+          "NameSuffix": {
+            "type": "string",
+            "description": "Name suffix e.g. Jr, Sr, III."
+          },
+          "EffectiveStartDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date this name record became effective."
+          },
+          "EffectiveEndDate": {
+            "type": "string",
+            "format": "date",
+            "description": "End date of this name record."
+          }
+        }
+      },
+      "NameCollectionResponse": {
+        "type": "object",
+        "description": "Collection of name records for a worker.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of name records. Use the record with the latest EffectiveStartDate.",
+            "items": {
+              "$ref": "#/components/schemas/WorkerName"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkerEmail": {
+        "type": "object",
+        "description": "Email address record for a worker.",
+        "properties": {
+          "EmailAddressId": {
+            "type": "integer",
+            "description": "Unique identifier of the email record."
+          },
+          "EmailAddress": {
+            "type": "string",
+            "description": "The email address."
+          },
+          "EmailType": {
+            "type": "string",
+            "description": "W=Work email, H=Home email."
+          },
+          "PrimaryFlag": {
+            "type": "boolean",
+            "description": "True if this is the primary email address."
+          },
+          "EffectiveStartDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "EmailCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkerEmail"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkerPhone": {
+        "type": "object",
+        "description": "Phone number record for a worker.",
+        "properties": {
+          "PhoneId": {
+            "type": "integer"
+          },
+          "PhoneNumber": {
+            "type": "string",
+            "description": "The phone number."
+          },
+          "PhoneType": {
+            "type": "string",
+            "description": "W=Work, H=Home, M=Mobile."
+          },
+          "PrimaryFlag": {
+            "type": "boolean",
+            "description": "True if this is the primary phone number."
+          },
+          "AreaCode": {
+            "type": "string"
+          },
+          "CountryCodeNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "PhoneCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkerPhone"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicWorkerAssignment": {
+        "type": "object",
+        "description": "Assignment record from the public worker directory with rich details.",
+        "properties": {
+          "AssignmentId": {
+            "type": "integer",
+            "description": "Numeric assignment ID. Use this as assignmentId for directReports endpoint."
+          },
+          "AssignmentNumber": {
+            "type": "string",
+            "description": "e.g. E42506"
+          },
+          "AssignmentName": {
+            "type": "string",
+            "description": "Job title e.g. Associate Gallery Leader."
+          },
+          "JobCode": {
+            "type": "string"
+          },
+          "JobName": {
+            "type": "string",
+            "description": "Job name e.g. Associate Gallery Leader."
+          },
+          "DepartmentName": {
+            "type": "string",
+            "description": "Full department name e.g. 00005_0155_Retail_Portland Gallery_RESTORE."
+          },
+          "ManagerName": {
+            "type": "string",
+            "description": "Full display name of the direct line manager. Returned inline - no extra call needed."
+          },
+          "BusinessUnitName": {
+            "type": "string"
+          },
+          "LocationCode": {
+            "type": "string"
+          },
+          "LocationName": {
+            "type": "string",
+            "description": "Work location name e.g. Portland Gallery."
+          },
+          "LocationSingleLineAddress": {
+            "type": "string",
+            "description": "Full single line address of work location."
+          },
+          "LocationTownOrCity": {
+            "type": "string"
+          },
+          "LocationRegion2": {
+            "type": "string",
+            "description": "State code e.g. WI."
+          },
+          "LocationCountry": {
+            "type": "string"
+          },
+          "LegalEmployerName": {
+            "type": "string"
+          },
+          "WorkerType": {
+            "type": "string",
+            "description": "E=Employee."
+          },
+          "FullPartTime": {
+            "type": "string",
+            "description": "FULL_TIME or PART_TIME."
+          },
+          "PrimaryFlag": {
+            "type": "boolean"
+          },
+          "StartDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "LengthOfServiceYears": {
+            "type": "integer",
+            "description": "Years of service."
+          },
+          "LengthOfServiceMonths": {
+            "type": "integer"
+          },
+          "LengthOfServiceDays": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicWorkerAssignmentCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicWorkerAssignment"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DirectReport": {
+        "type": "object",
+        "description": "A direct report record showing someone who reports to the queried worker.",
+        "properties": {
+          "PersonId": {
+            "type": "integer"
+          },
+          "PersonNumber": {
+            "type": "string"
+          },
+          "DisplayName": {
+            "type": "string",
+            "description": "Full name of the direct report."
+          },
+          "JobName": {
+            "type": "string"
+          },
+          "DepartmentName": {
+            "type": "string"
+          },
+          "LocationName": {
+            "type": "string"
+          },
+          "WorkEmail": {
+            "type": "string"
+          }
+        }
+      },
+      "DirectReportCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of people who directly report to this worker.",
+            "items": {
+              "$ref": "#/components/schemas/DirectReport"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DepartmentCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of departments in the manager's org.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "DepartmentId": {
+                  "type": "integer"
+                },
+                "DepartmentName": {
+                  "type": "string",
+                  "description": "Full department name."
+                },
+                "WorkerCount": {
+                  "type": "integer",
+                  "description": "Number of workers in this department."
+                }
+              }
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LocationCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "List of locations in the manager's org.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "LocationId": {
+                  "type": "integer"
+                },
+                "LocationName": {
+                  "type": "string"
+                },
+                "LocationCode": {
+                  "type": "string"
+                },
+                "WorkerCount": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
